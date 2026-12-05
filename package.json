@@ -1,0 +1,1 @@
+{"name":"kkukkune-escape","private":true,"type":"module","scripts":{"test":"node --test tests/core.test.js","test:rules":"firebase emulators:exec --only firestore --project demo-kkukkune 'node --test tests/rules.test.js'"},"devDependencies":{"@firebase/rules-unit-testing":"4.0.1","firebase":"11.10.0","firebase-tools":"14.7.0"}}

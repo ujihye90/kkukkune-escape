@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function member(h) {
+   return request.auth != null && request.auth.token.email_verified == true
+    && request.auth.token.email in get(/databases/$(database)/documents/households/$(h)).data.memberEmails;
+  }
+  match /households/{h} {
+   allow get: if member(h);
+   allow list, create, update, delete: if false;
+   match /private/state {
+    allow read: if member(h);
+    allow create, update: if member(h)
+      && request.resource.data.keys().hasAll(['schemaVersion','games','records','revision','updatedAt','updatedBy'])
+      && request.resource.data.keys().hasOnly(['schemaVersion','games','records','revision','updatedAt','updatedBy'])
+      && request.resource.data.schemaVersion == 2
+      && request.resource.data.games is map && request.resource.data.games.size() <= 300
+      && request.resource.data.records is map && request.resource.data.records.size() <= 300
+      && request.resource.data.revision is int
+      && request.resource.data.revision >= 1
+      && request.resource.data.updatedAt == request.time
+      && request.resource.data.updatedBy == request.auth.uid;
+    allow delete: if false;
+   }
+  }
+ }
+}
