@@ -1,10 +1,11 @@
 import {firebaseConfig,householdId} from './config.js';
-import {SERIES,EMPTY_RECORD,EMPTY_STATE,gamesFor,stats,filterGames,patchRecord,putGame,makeBackup,parseBackup,mergeBackup,validateGame,validateState,normalize} from './core.js?v=4';
+import {SERIES,EMPTY_RECORD,EMPTY_STATE,gamesFor,stats,filterGames,patchRecord,putGame,makeBackup,parseBackup,mergeBackup,validateGame,validateState,normalize} from './core.js?v=5';
 const $=id=>document.getElementById(id),recordForm=$('recordForm'),gameForm=$('gameForm');
 let catalog=[],catalogInfo,cloud,user,state=structuredClone(EMPTY_STATE),ready=false,online=false,editing=null,editingGame=null,busy=false,saving=false,queue=Promise.resolve();
 const pending=new Map();let timer;
 function el(tag,text,className){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(className)n.className=className;return n;}
-function error(e){$('error').hidden=false;$('error').textContent=e.message||'작업에 실패했습니다.';if(!$('gate').hidden)$('gateStatus').textContent=e.message;}
+function authStatus(phase){$('login').hidden=phase!=='signed-out';$('login').disabled=phase!=='signed-out';$('reconnect').hidden=true;$('gateStatus').textContent=phase==='signed-out'?'이 기기에서 Google 계정으로 한 번 로그인해 주세요.':'자동 로그인 확인 중… 잠시만 기다려 주세요.';}
+function error(e){$('error').hidden=false;$('error').textContent=e.message||'작업에 실패했습니다.';if(!$('gate').hidden){$('gateStatus').textContent=e.message;$('reconnect').hidden=false;}}
 function message(text){$('saveStatus').textContent=text;$('recordSave').textContent=text;}
 function allGames(){return gamesFor(catalog,state);}
 function canWrite(){return !!user&&ready&&online&&navigator.onLine;}
@@ -77,8 +78,9 @@ async function start(){
   const diffs=['1/3','2/3','3/3','1/5','1.5/5','2/5','2.5/5','3/5','3.5/5','4/5','4.5/5','5/5'];for(const d of diffs){const option=el('option',d);option.value=d;$('difficulty').append(option);}const unknown=el('option','미확인');unknown.value='unknown';$('difficulty').append(unknown);
   $('catalogNote').textContent=`목록 확인일 ${catalogInfo.checkedAt} · ${catalogInfo.note}`;
   if(!firebaseConfig){$('gateStatus').textContent='배포 준비 중입니다. 계정 연결 설정이 완료되면 로그인할 수 있어요.';return;}
-  const {connect}=await import('./cloud.js?v=4');cloud=await connect(firebaseConfig,householdId,catalog,onUser,onState,error);$('login').disabled=false;$('login').onclick=()=>cloud.login().catch(error);$('gateStatus').textContent='각자 허용된 Google 계정으로 로그인하세요.';
+  const {connect}=await import('./cloud.js?v=5');cloud=await connect(firebaseConfig,householdId,catalog,onUser,onState,error,authStatus);$('login').onclick=()=>cloud.login().catch(error);
  }catch(e){error(e);}
 }
+$('reconnect').onclick=()=>location.reload();
 start();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});

@@ -1,16 +1,17 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
-import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,browserLocalPersistence,setPersistence} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import {initializeAuth,indexedDBLocalPersistence,browserSessionPersistence,browserPopupRedirectResolver,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,browserLocalPersistence} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import {initializeFirestore,memoryLocalCache,doc,getDocFromServer,onSnapshot,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
-import {EMPTY_STATE,validateState} from './core.js?v=4';
-export async function connect(config,household,catalog,onUser,onState,onError){
- const app=initializeApp(config),auth=getAuth(app),db=initializeFirestore(app,{localCache:memoryLocalCache()});
- await setPersistence(auth,browserLocalPersistence);
+import {EMPTY_STATE,validateState} from './core.js?v=5';
+export async function connect(config,household,catalog,onUser,onState,onError,onAuthStatus=()=>{}){
+ const app=initializeApp(config),auth=initializeAuth(app,{persistence:[indexedDBLocalPersistence,browserLocalPersistence,browserSessionPersistence],popupRedirectResolver:browserPopupRedirectResolver}),db=initializeFirestore(app,{localCache:memoryLocalCache()});
+ // Initialize with durable storage first; migrate existing local/session login once.
+ onAuthStatus('checking');
  const membership=doc(db,'households',household),ref=doc(db,'households',household,'private','state');
  let unsub=null,memberUnsub=null,epoch=0;
  const clear=()=>{unsub?.();memberUnsub?.();unsub=null;memberUnsub=null;};
  onAuthStateChanged(auth,async user=>{
-  const token=++epoch;clear();onUser(null);
-  if(!user)return;
+  const token=++epoch;clear();onAuthStatus('checking');onUser(null);
+  if(!user){onAuthStatus('signed-out');return;}
   try{
    const m=await getDocFromServer(membership);if(token!==epoch)return;
    if(!m.exists()||!m.data().memberEmails.includes(user.email))throw Error('등록된 부부 계정이 아닙니다.');
@@ -20,7 +21,7 @@ export async function connect(config,household,catalog,onUser,onState,onError){
     if(token!==epoch)return;
     try{onState(validateState(s.exists()?s.data():structuredClone(EMPTY_STATE),catalog),!s.metadata.fromCache);}catch(e){clear();onUser(null);onError(e);}
    },e=>{clear();onUser(null);onError(e);});
-  }catch(e){if(token===epoch){onError(Error('접근 권한을 확인할 수 없습니다. 허용된 Google 계정인지 확인하고 다시 로그인하세요.'));}}
+  }catch(e){if(token===epoch){onError(Error('연결 또는 접근 권한을 확인하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.')); }}
  });
  return {
   login:()=>{const p=new GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});return signInWithPopup(auth,p);},
