@@ -1,10 +1,10 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
-import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,browserSessionPersistence,setPersistence} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,browserLocalPersistence,setPersistence} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import {initializeFirestore,memoryLocalCache,doc,getDocFromServer,onSnapshot,runTransaction,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js';
 import {EMPTY_STATE,validateState} from './core.js';
 export async function connect(config,household,catalog,onUser,onState,onError){
  const app=initializeApp(config),auth=getAuth(app),db=initializeFirestore(app,{localCache:memoryLocalCache()});
- await setPersistence(auth,browserSessionPersistence);
+ await setPersistence(auth,browserLocalPersistence);
  const membership=doc(db,'households',household),ref=doc(db,'households',household,'private','state');
  let unsub=null,memberUnsub=null,epoch=0;
  const clear=()=>{unsub?.();memberUnsub?.();unsub=null;memberUnsub=null;};
