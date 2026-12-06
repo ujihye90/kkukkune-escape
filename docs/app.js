@@ -74,7 +74,7 @@ window.addEventListener('offline',()=>{online=false;message('오프라인 · 저
 window.addEventListener('online',()=>{message('서버 연결 확인 중… 새로고침 후 다시 시도할 수 있습니다.');});
 async function start(){
  try{const response=await fetch('./catalog.json',{cache:'no-cache'});if(!response.ok)throw Error('게임 목록을 읽지 못했습니다.');catalogInfo=await response.json();catalog=catalogInfo.games.map(validateGame);validateState(structuredClone(EMPTY_STATE),catalog);
-  const diffs=['1/3','2/3','3/3','1/5','2/5','3/5','4/5','5/5'];for(const d of diffs){const option=el('option',d);option.value=d;$('difficulty').append(option);}const unknown=el('option','미확인');unknown.value='unknown';$('difficulty').append(unknown);
+  const diffs=['1/3','2/3','3/3','1/5','1.5/5','2/5','2.5/5','3/5','3.5/5','4/5','4.5/5','5/5'];for(const d of diffs){const option=el('option',d);option.value=d;$('difficulty').append(option);}const unknown=el('option','미확인');unknown.value='unknown';$('difficulty').append(unknown);
   $('catalogNote').textContent=`목록 확인일 ${catalogInfo.checkedAt} · ${catalogInfo.note}`;
   if(!firebaseConfig){$('gateStatus').textContent='배포 준비 중입니다. 계정 연결 설정이 완료되면 로그인할 수 있어요.';return;}
   const {connect}=await import('./cloud.js');cloud=await connect(firebaseConfig,householdId,catalog,onUser,onState,error);$('login').disabled=false;$('login').onclick=()=>cloud.login().catch(error);$('gateStatus').textContent='각자 허용된 Google 계정으로 로그인하세요.';

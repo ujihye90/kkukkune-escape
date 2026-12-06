@@ -1,4 +1,4 @@
-export const SERIES = ['EXIT','UNLOCK!','UNLOCK! 쇼츠'];
+export const SERIES = ['EXIT','UNLOCK!','UNLOCK! 쇼츠','이스케이프 룸','이스케이프 룸 미니'];
 export const EMPTY_RECORD = Object.freeze({done:false,playDate:'',minutes:null,hints:null,rating:null,note:'',registeredAt:'',completedAt:''});
 export const EMPTY_STATE = Object.freeze({schemaVersion:2,games:{},records:{},revision:0});
 const fail = message => { throw new Error(message); };
@@ -11,10 +11,11 @@ function num(v,max,min=0){if(v!==null&&(!Number.isInteger(v)||v<min||v>max))fail
 function date(v){str(v,10);if(v!==''&&(!/^\d{4}-\d{2}-\d{2}$/.test(v)||new Date(v+'T00:00:00Z').toISOString().slice(0,10)!==v))fail('올바른 날짜를 입력하세요.');return v;}
 function timestamp(v){str(v,40);if(v!==''&&!Number.isFinite(Date.parse(v)))fail('기록 시각이 올바르지 않습니다.');return v;}
 export function safeUrl(v){str(v,1500);if(v==='')return '';let u;try{u=new URL(v);}catch{fail('https 주소를 입력하세요.');}if(u.protocol!=='https:'||u.username||u.password)fail('https 주소만 사용할 수 있습니다.');return u.href;}
+function difficultyValue(v){if(v!==null&&(!Number.isFinite(v)||v<1||v>5||!Number.isInteger(v*2)))fail('난이도는 1~5 사이의 0.5 단위로 입력하세요.');return v;}
 export function validateGame(g){
  if(!plain(g)||!validId(g.id)||!SERIES.includes(g.series))fail('게임 정보 형식이 올바르지 않습니다.');
  if(g.difficulty!==null&&(g.difficultyMax===null||g.difficulty>g.difficultyMax))fail('난이도 척도를 확인하세요.');
- return {id:g.id,series:g.series,title:str(g.title,140,true),box:str(g.box,140),difficulty:num(g.difficulty,5,1),difficultyMax:num(g.difficultyMax,5,1),players:str(g.players,40),duration:str(g.duration,60),image:safeUrl(g.image),source:safeUrl(g.source),verifiedAt:date(g.verifiedAt),verificationNote:str(g.verificationNote,500)};
+ return {id:g.id,series:g.series,title:str(g.title,140,true),box:str(g.box,140),difficulty:difficultyValue(g.difficulty),difficultyMax:num(g.difficultyMax,5,1),players:str(g.players,40),duration:str(g.duration,60),image:safeUrl(g.image),source:safeUrl(g.source),verifiedAt:date(g.verifiedAt),verificationNote:str(g.verificationNote,500)};
 }
 export function validateRecord(r){
  if(!plain(r)||typeof r.done!=='boolean')fail('플레이 기록 형식이 올바르지 않습니다.');
